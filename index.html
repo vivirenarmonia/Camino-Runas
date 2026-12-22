@@ -650,6 +650,18 @@
       <h3 class="serif" style="font-size:22px;color:var(--green);">Notas y pasos registrados</h3>
       <div id="notes-log" class="mt-2"></div>
     </div>
+
+    <div class="card">
+      <h3 class="serif" style="font-size:22px;color:var(--green);">Copia de mi avance</h3>
+      <p class="small">Guarda tu avance en un archivo para recuperarlo en otro celular o después de borrar los datos del navegador. El archivo incluye tus notas personales: no lo compartas.</p>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="exportProgress()">Exportar mi avance</button>
+        <label class="btn btn-soft" style="cursor:pointer;">Importar avance
+          <input type="file" accept="application/json,.json" id="import-file" style="display:none;" onchange="importProgress(this)" />
+        </label>
+      </div>
+      <p class="small mt-2" id="backup-status"></p>
+    </div>
   </section>
 
   <!-- VISTA: RUNAS -->
@@ -1447,6 +1459,53 @@ function checkDailyReminder() {
 }
 
 // Inicialización
+// Copia de avance: no incluye el desbloqueo, que sigue dependiendo del código del libro
+function exportProgress() {
+  const data = { version: 1, exportedAt: new Date().toISOString(), plan: state.plan, logs: state.logs };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "mi_avance_camino_runas.json";
+  a.click();
+  document.getElementById("backup-status").textContent = "Archivo generado. Guárdalo en un lugar privado.";
+}
+
+function importProgress(input) {
+  const status = document.getElementById("backup-status");
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try { data = JSON.parse(reader.result); } catch (e) { data = null; }
+    const validLogs = data && typeof data.logs === "object" && data.logs !== null && !Array.isArray(data.logs);
+    const validPlan = data && (data.plan === null || (typeof data.plan === "object" && THEMES.some(t => t.id === Number(data.plan.themeId))));
+    if (!data || data.version !== 1 || !validLogs || !validPlan) {
+      status.textContent = "Ese archivo no es una copia de avance válida.";
+      input.value = "";
+      return;
+    }
+    if (data.plan && (!themeAllowed(data.plan.themeId) || !durationAllowed(data.plan.duration))) {
+      status.textContent = "Ese avance usa un tema o un plan que requiere el código del libro.";
+      input.value = "";
+      return;
+    }
+    if (!confirm("Esto reemplaza el avance guardado en este dispositivo. ¿Continuar?")) {
+      input.value = "";
+      return;
+    }
+    state.plan = data.plan;
+    state.logs = data.logs;
+    saveState();
+    input.value = "";
+    status.textContent = "Avance importado.";
+    hydratePlanForm();
+    renderToday();
+    renderProgress();
+  };
+  reader.readAsText(file);
+}
+
 hydratePlanForm();
 renderThemes();
 renderRunes();
