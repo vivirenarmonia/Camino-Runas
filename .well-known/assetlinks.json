@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.xn__vivirenarmona_7ib.app.twa",
+    "sha256_cert_fingerprints": [
+      "AE:09:C0:99:05:5F:47:B7:DC:8C:3B:28:B1:86:5D:48:38:00:1D:9B:62:A4:18:BA:13:D9:FA:68:B2:81:68:4B"
+    ]
+  }
+}]
